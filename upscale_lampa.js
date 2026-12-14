@@ -11,12 +11,13 @@
         { k: 'sharp',    name: 'Різкість',                 min: 0,   max: 100, step: 5 },
         { k: 'contrast', name: 'Контраст',                 min: -50, max: 50,  step: 2 },
         { k: 'bright',   name: 'Яскравість (тіні)',        min: -50, max: 50,  step: 2 },
-        { k: 'sat',      name: 'Насиченість',              min: -50, max: 50,  step: 2 }
+        { k: 'sat',      name: 'Насиченість',              min: -50, max: 50,  step: 2 },
+        { k: 'reset',    name: 'Скинути',                  type: 'action' }
     ];
 
     var PRESETS = [
         { name: 'Вимкнено',               clarity: 0,  sharp: 0,  contrast: 0,  bright: 0,  sat: 0 },
-        { name: 'Sky / спорт (є туман)',  clarity: 55, sharp: 35, contrast: 12, bright: 4,  sat: 8 },
+        { name: 'Динамічний',  clarity: 55, sharp: 35, contrast: 12, bright: 4,  sat: 8 },
         { name: 'Кіно',                   clarity: 25, sharp: 20, contrast: 4,  bright: 0,  sat: 4 },
         { name: 'М\'який',                clarity: 15, sharp: 10, contrast: 0,  bright: 0,  sat: 0 }
     ];
@@ -86,16 +87,21 @@
             '.upx-row.focus{background:rgba(255,255,255,.12);border-color:#4ab0ff}' +
             '.upx-head{display:flex;justify-content:space-between;margin-bottom:.45em}.upx-val{color:#4ab0ff}' +
             '.upx-bar{height:.4em;background:#555;border-radius:.2em;position:relative}' +
+            '.upx-btn{position:absolute;right:1.6em;bottom:100%;margin-bottom:.8em;min-width:3em;padding:.55em 1.1em;text-align:center;font-weight:bold;font-size:1.2em;border-radius:2em;background:rgba(255,255,255,.14);color:#fff}' +
+            '.upx-btn.focus{background:#fff;color:#000}' +
+            '.upx-reset{text-align:center;font-size:1.1em;color:#ff7a7a}' +
             '.upx-fill{position:absolute;left:0;top:0;bottom:0;background:#4ab0ff;border-radius:.2em}';
         document.head.appendChild(st);
     }
 
     function render() {
         if (!$panel) return;
-        var h = '<div class="upx-title">Апскейл / картинка</div><div class="upx-hint">↑↓ вибір &nbsp; ←→ зміна &nbsp; OK скинути &nbsp; Назад закрити</div>';
+        var h = '<div class="upx-title">Апскейл / картинка</div><div class="upx-hint">↑↓ вибір &nbsp; ←→ зміна &nbsp; OK на «Скинути» - скидання &nbsp; Назад закрити</div>';
         ITEMS.forEach(function (it, i) {
             var foc = i === index ? ' focus' : '';
-            if (it.type === 'choice') {
+            if (it.type === 'action') {
+                h += '<div class="upx-row upx-reset' + foc + '">↺ ' + it.name + '</div>';
+            } else if (it.type === 'choice') {
                 h += '<div class="upx-row' + foc + '"><div class="upx-head"><span>' + it.name + '</span></div><div class="upx-val">◀ ' + PRESETS[cfg.preset].name + ' ▶</div></div>';
             } else {
                 var frac = (cfg[it.k] - it.min) / (it.max - it.min) * 100;
@@ -108,6 +114,10 @@
 
     function change(dir) {
         var it = ITEMS[index];
+        if (it.type === 'action') {
+            reset();
+            return;
+        }
         if (it.type === 'choice') {
             cfg.preset = (cfg.preset + dir + PRESETS.length) % PRESETS.length;
             var p = PRESETS[cfg.preset];
@@ -149,7 +159,7 @@
             down:  function () { index = (index + 1) % ITEMS.length; render(); },
             left:  function () { change(-1); },
             right: function () { change(1); },
-            enter: reset,
+            enter: function () { if (ITEMS[index].type === 'action') reset(); },
             back:  close
         });
 
@@ -158,10 +168,11 @@
             try {
                 var panel = (Lampa.PlayerPanel && Lampa.PlayerPanel.render) ? Lampa.PlayerPanel.render() : $('.player-panel');
                 if (panel.find('.upx-btn').length) return;
-                var btn = $('<div class="player-panel__upx upx-btn button selector"><span>Картинка</span></div>');
+                var btn = $('<div class="upx-btn button selector"><span>U</span></div>');
                 btn.on('hover:enter', open);
-                var right = panel.find('.player-panel__right');
-                (right.length ? right : panel).prepend(btn);
+                if (panel.css('position') === 'static') panel.css('position', 'relative');
+                css();
+                panel.append(btn);
             } catch (e) {}
         }
 
